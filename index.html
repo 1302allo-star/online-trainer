@@ -38,6 +38,7 @@ label{font-size:12px;color:var(--mute);display:block;margin-top:6px}
 .chart{width:100%;height:auto;margin-top:10px}.chart text{fill:var(--mute);font:9px "Golos Text",sans-serif}
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;text-align:center}.stats b{display:block;font:900 18px Unbounded,sans-serif}
 .hidden{display:none}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;white-space:nowrap}#toast.on{opacity:1}
 .gear{width:auto;padding:4px 12px;font-size:20px;line-height:1}
 .crow{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--ink);padding:5px 0;margin:0}
 input[type=color]{width:56px;height:36px;padding:2px}
@@ -54,7 +55,7 @@ input[type=color]{width:56px;height:36px;padding:2px}
 <p class="sub" id="sync">Загрузка…</p>
 <div class="tabs"><button data-t="work" class="on">Тренировка</button><button data-t="prog">Прогресс</button><button data-t="stat">Статистика</button><button data-t="fr">Друзья</button><button data-t="me">Я</button></div>
 <div id="view"></div>
-</div></main>
+</div></main><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
 const K={big:[4,6,2.5],mid:[3,10,2],small:[3,12,1],bw:[3,15,0]};
@@ -66,7 +67,7 @@ const P=[['mon','Жим лёжа','big'],['mon','Жим гантелей на н
 ['wed','Румынская тяга','big'],['wed','Тяга гантели одной рукой','mid'],['wed','Сгибания с гантелями на наклонной скамье','small'],['wed','Предплечья: обратные сгибания','small'],
 ['fri','Болгарские выпады','mid'],['fri','Жим гантелей сидя','mid'],['fri','Тяга каната к лицу','small'],['fri','Икры сидя','mid']];
 const VAR=[0,1,1,1,2,1,1,0,1,1,2,1,0,1,1,0,1,0,2,2,2,2,2,2,2,2,2,2,2,2],RK={big:0,mid:1,small:2,bw:3},WK=6048e5;
-function sync(){const old=S.ex||[];S.ex=P.map(([d,n,k],i)=>{const[s,r,inc]=K[k];return Object.assign({id:'e'+i,sets:s,reps:r,inc,cur:null,start:null,target:null,logs:[]},old.find(x=>x.id==='e'+i)||{},{day:d,name:n,k,v:VAR[i]})});S.friends=S.friends||[];
+function sync(){const old=S.ex||[];S.ex=P.map(([d,n,k],i)=>{const[s,r,inc]=K[k];return Object.assign({id:'e'+i,sets:s,reps:r,inc,cur:null,start:null,target:null,logs:[]},old.find(x=>x.id==='e'+i)||{},{day:d,name:n,k,v:VAR[i]})});S.friends=S.friends||[];if(S.me&&S.me.bw)S.me.bw=S.me.bw.map(p=>Array.isArray(p)?{d:p[0],w:p[1]}:p);
 if(!S.t0){const m=new Date();m.setHours(0,0,0,0);m.setDate(m.getDate()-(m.getDay()+6)%7);S.t0=+m}}
 const weekN=()=>Math.floor((Date.now()-S.t0)/WK)+1,vt=()=>weekN()%2?1:2;
 const how=e=>`<a class="how" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.name.replace(/^.*?: /,'')+' техника выполнения')}">▶ Как делать</a>`;
@@ -78,8 +79,11 @@ function autoDay(){const m=new Date();m.setHours(0,0,0,0);const t=+m;m.setDate(m
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const BOTH=['Брусья','Подтягивания','Болгарские выпады','Пресс: скручивания','Пресс: подъём ног в висе','Пресс: обратные скручивания'],canBW=e=>BOTH.includes(e.name)||e.k==='bw',bwOf=e=>canBW(e)&&(e.bw!=null?e.bw:e.k==='bw'),e1=(w,r)=>r>1?w*(1+r/30):w,work=(w,r,pr)=>e1(w,r)/(1+(pr+2)/30);
 function hist(e){const b=bwOf(e);return e.logs.filter(l=>b?l.r&&!l.w:l.w).map(l=>[l.d,b?l.r:l.w])}
-function save(){try{localStorage.setItem('gym2',JSON.stringify(S))}catch(e){}if(!docRef||!ready)return;docRef.set(S).catch(()=>{});
-if(S.name&&S.code)db.doc('profiles/'+uid).set({name:S.name,code:S.code,ex:S.ex.filter(e=>e.logs.length).map(e=>({n:e.name,k:bwOf(e)?'bw':e.k,t:e.target,c:e.logs.filter(l=>l.feel!=='set').length,t2:Math.round(e.logs.reduce((s,l)=>s+l.w*l.done,0)/100)/10,h:hist(e).slice(-20)})),...(S.me&&S.me.share?{bw:((S.me.bw||[]).slice(-1)[0]||[])[1]??null,ht:S.me.h||null}:{bw:null,ht:null})}).then(()=>{pErr=0},()=>{pErr=1;$('#sync').textContent='Профиль для друзей не сохранился. Проверь интернет.'})}
+var news=null,tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),1800)}
+function isAdm(){return!!(auth&&auth.currentUser&&ADM.includes((auth.currentUser.email||'').toLowerCase()))}
+const kg=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' т':v+' кг';
+function save(){try{localStorage.setItem('gym2',JSON.stringify(S))}catch(e){}if(!docRef||!ready)return;docRef.set(S).then(()=>toast('Сохранено ✓'),e=>toast('Не сохранилось: '+(e.code||'нет связи')));
+if(S.name&&S.code)db.doc('profiles/'+uid).set({name:S.name,code:S.code,ex:S.ex.filter(e=>e.logs.length).map(e=>({n:e.name,k:bwOf(e)?'bw':e.k,t:e.target,c:e.logs.filter(l=>l.feel!=='set').length,t2:Math.round(e.logs.reduce((s,l)=>s+(l.feel==='set'?0:l.w*l.done),0)/100)/10,h:hist(e).slice(-20).map(p=>({d:p[0],v:p[1]}))})),...(S.me&&S.me.share?{bw:((S.me.bw||[]).slice(-1)[0]||{}).w??null,ht:S.me.h||null}:{bw:null,ht:null})}).then(()=>{pErr=0},()=>{pErr=1;$('#sync').textContent='Профиль для друзей не сохранился. Проверь интернет.'})}
 function plan(e){const L=e.logs,a=L[L.length-1],bw=bwOf(e);
 if(!a)return{w:e.cur||0,r:e.reps,t:bw?'Свой вес. Начни с плана.':'Стартовый вес.'};
 if(a.feel==='set')return{w:a.w,r:a.r,t:'Рабочий вес по твоему замеру. Поехали.'};
@@ -99,7 +103,9 @@ const today=e=>{const l=e.logs[e.logs.length-1];return l&&new Date(l.d).toDateSt
 const card=(e,html)=>{const el=document.createElement('div');el.className='ex'+(e&&tab==='work'&&today(e)?' done':'');if(e)el.style.setProperty('--acc',`var(--${e.day})`);el.innerHTML=html;$('#view').append(el);return el};
 function render(){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));const V=$('#view');V.innerHTML='';V.style.setProperty('--acc',`var(--${day})`);
 if(tab==='work'){V.innerHTML=`<div class="days">${Object.keys(DAYS).map(d=>`<button data-d="${d}" class="${d===day?'on':''}">${DAYS[d].slice(0,2)}</button>`).join('')}</div><h2>${DAYS[day]}</h2><p class="tip">Неделя ${weekN()}, вариант ${vt()===1?'А':'Б'}. Каждую неделю подсобка меняется, базовые упражнения остаются. Открывается следующая тренировка недели: пошёл во вторник вместо среды — засчитается как среда.</p>`;
-S.ex.filter(e=>e.day===day&&(!e.v||e.v===vt())).sort((a,b)=>RK[a.k]-RK[b.k]).forEach(e=>{const p=plan(e),bw=bwOf(e);
+if(news&&news.text&&S.newsSeen!==news.t){const c=card(null,'<h2>📢 Объявление</h2><p class="tip"></p><button class="ghost">Понятно</button>');c.querySelector('p').textContent=news.text;c.querySelector('button').onclick=()=>{S.newsSeen=news.t;save();render()}}
+S.ex.filter(e=>e.day===day&&(!e.v||e.v===vt())).sort((a,b)=>(!!today(a)-!!today(b))||RK[a.k]-RK[b.k]).forEach(e=>{const p=plan(e),bw=bwOf(e);
+if(today(e)){const l=e.logs[e.logs.length-1];if(l.feel!=='set'){const c=card(e,`<h2>${esc(e.name)} ✓</h2><div class="tip">Записано: ${l.w?l.w+' кг, ':''}${l.done} повт.</div><button class="ghost" style="margin-top:8px">Отменить запись</button>`);c.style.opacity=.6;c.querySelector('button').onclick=()=>{e.logs.pop();save();render()};return}}
 if(!bw&&e.cur==null)return card(e,`<h2>${esc(e.name)}</h2>${how(e)}<p class="tip">Сначала укажи свой текущий вес во вкладке «Прогресс».</p><button class="ghost" data-t="prog" style="margin-top:6px">Заполнить в «Прогрессе»</button>`);
 const el=card(e,`<h2>${esc(e.name)}</h2>${how(e)}<div class="big">${bw?'':p.w+' кг · '}${e.sets}×${p.r}</div><div class="tip">${today(e)?'Записано сегодня ✓':p.t}</div>
 <label>Сделал повторов всего (из ${e.sets*p.r})</label><input class="fr" type="number" inputmode="numeric" value="${e.sets*p.r}">
@@ -129,8 +135,8 @@ const ch=B!==bw||(B?r!==e.cr:(c!==e.cur||r!==(e.cr||1)));e.bw=B;
 if(B){e.target=isNaN(tr)?null:tr;if(ch&&q('.fr')){e.cr=r;const pr=Math.max(3,Math.round(r*.7));e.logs.push({d:Date.now(),w:0,r:pr,done:e.sets*pr,feel:'set'});e.s0=Math.round(pr/.7)}}
 else{e.target=isNaN(t)?null:t;e.tr=isNaN(tr)?null:tr;if(ch&&!isNaN(c)){e.cur=c;e.cr=r;const w=Math.max(0,Math.round(work(c,r,e.reps)/e.inc)*e.inc);e.logs.push({d:Date.now(),w,r:e.reps,done:e.sets*e.reps,feel:'set'});e.s0=e1(w,e.reps+2)}}
 save();render()}}})})
-else if(tab==='stat'){const st=x=>{const h=hist(x),t=x.logs.reduce((s,l)=>s+l.w*l.done,0);return{h,gr:h.length>1&&h[0][1]?Math.round((h[h.length-1][1]/h[0][1]-1)*100):0,n:x.logs.length,t:Math.round(t/100)/10}};
-const box=(x,s)=>`<div class="stats"><div><b>${s.gr>0?'+':''}${s.gr}%</b><span class="tip">рост</span></div><div><b>${s.n}</b><span class="tip">записей</span></div><div><b>${bwOf(x)?'—':s.t+' т'}</b><span class="tip">поднято</span></div></div>`;
+else if(tab==='stat'){const st=x=>{const h=hist(x),t=x.logs.reduce((s,l)=>s+(l.feel==='set'?0:l.w*l.done),0);return{h,gr:h.length>1&&h[0][1]?Math.round((h[h.length-1][1]/h[0][1]-1)*100):0,n:x.logs.filter(l=>l.feel!=='set').length,t:Math.round(t)}};
+const box=(x,s)=>`<div class="stats"><div><b>${s.gr>0?'+':''}${s.gr}%</b><span class="tip">рост</span></div><div><b>${s.n}</b><span class="tip">записей</span></div><div><b>${bwOf(x)?'—':kg(s.t)}</b><span class="tip">поднято</span></div></div>`;
 const e=S.ex.find(x=>x.id===sel)||S.ex[0],s=st(e);
 const el=card(e,`<select>${S.ex.map(x=>`<option value="${x.id}" ${x.id===e.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select><h2 style="margin-top:12px">${esc(e.name)}</h2>${box(e,s)}${chart(s.h,bwOf(e)?'повт.':'кг')}`);
 el.querySelector('select').onchange=ev=>{sel=ev.target.value;render()};
@@ -140,17 +146,17 @@ else if(tab==='set'){const s=S.set||(S.set={}),cs=getComputedStyle(document.docu
 const el=card(null,`<h2>Настройки</h2><label>Тема</label><div class="row feel" style="margin-top:2px">${[['','Как в телефоне'],['dark','Ночная'],['light','Дневная']].map(([v,n])=>`<button data-th="${v}" class="${(s.theme||'')===v?'on':''}">${n}</button>`).join('')}</div>
 <h3>Цвета дней</h3>${[['mon','Понедельник'],['wed','Среда'],['fri','Пятница']].map(([k,n])=>`<label class="crow">${n}<input type="color" data-c="${k}" value="${cv(k)}"></label>`).join('')}
 <h3>Рамка карточек</h3><label class="crow"><span><input type="checkbox" class="fd" style="width:auto" ${s.frame?'':'checked'}> Как цвет дня</span><input type="color" data-c="frame" value="${s.frame||cv('mon')}"></label>
-<button class="ghost" data-a="rs" style="margin-top:14px">Вернуть как было</button><button class="ghost" data-a="out" style="margin-top:8px">Выйти из аккаунта</button>`);
-el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.th!=null){s.theme=b.dataset.th||null;applySet();save();render()}if(b.dataset.a==='out')auth.signOut().then(()=>location.reload());if(b.dataset.a==='rs'){S.set={};applySet();save();render()}};
+<button class="ghost" data-a="rs" style="margin-top:14px">Вернуть как было</button><button class="ghost" data-a="out" style="margin-top:8px">Выйти из аккаунта</button>${isAdm()?'<h3>👑 Админ</h3><textarea class="nw" rows="3" style="width:100%;font:inherit;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px" placeholder="Объявление для всех"></textarea><button data-a="news" style="margin-top:6px">Отправить всем</button><p class="tip">Пустое сообщение убирает объявление. Всех пользователей видно во вкладке «Друзья».</p>':''}`);
+el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.th!=null){s.theme=b.dataset.th||null;applySet();save();render()}if(b.dataset.a==='news'){const t=el.querySelector('.nw').value.trim(),n={text:t,t:Date.now()};db.doc('config/news').set(n).then(()=>{news=n;toast(t?'Объявление отправлено':'Объявление убрано')},e=>toast('Ошибка: '+e.code))}if(b.dataset.a==='out')auth.signOut().then(()=>location.reload());if(b.dataset.a==='rs'){S.set={};applySet();save();render()}};
 el.oninput=ev=>{const c=ev.target.dataset.c;if(c){s[c]=ev.target.value;if(c==='frame')el.querySelector('.fd').checked=false;applySet()}};
 el.onchange=ev=>{if(ev.target.classList.contains('fd')&&ev.target.checked)delete s.frame;applySet();save()}}
-else if(tab==='me'){const m=S.me||(S.me={bw:[]}),L=m.bw,w=L.length?L[L.length-1][1]:null,bmi=w&&m.h?w/((m.h/100)**2):null;
+else if(tab==='me'){const m=S.me||(S.me={bw:[]}),L=m.bw,w=L.length?L[L.length-1].w:null,bmi=w&&m.h?w/((m.h/100)**2):null;
 const el=card(null,`<h2>${esc(S.name||'Я')}</h2><div class="big">${w?w+' кг':'—'}${m.h?' · '+m.h+' см':''}</div><div class="tip">${bmi?`ИМТ ${bmi.toFixed(1)}: ${bmi<18.5?'ниже нормы':bmi<25?'норма':bmi<30?'выше нормы':'сильно выше нормы'}. У тех, кто качается, он часто выше из-за мышц.`:'Впиши вес и рост.'}</div>
 <div class="row"><div><label>Вес сегодня, кг</label><input class="mw" type="number" inputmode="decimal" value="${w??''}"></div><div><label>Рост, см</label><input class="mh" type="number" inputmode="numeric" value="${m.h??''}"></div></div>
 <div class="row"><div><label>Возраст</label><input class="ma" type="number" inputmode="numeric" value="${m.a??''}"></div><div><label>Имя</label><input class="mn" maxlength="30" value="${esc(S.name||'')}"></div></div>
-<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="ms" style="width:auto" ${m.share?'checked':''}> Показывать друзьям мой вес и рост</label><button style="margin-top:8px">Сохранить</button>${L.length?'<h3>Вес тела</h3>'+chart(L,'кг'):''}`);
+<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="ms" style="width:auto" ${m.share?'checked':''}> Показывать друзьям мой вес и рост</label><button style="margin-top:8px">Сохранить</button>${L.length?'<h3>Вес тела</h3>'+chart(L.map(p=>[p.d,p.w]),'кг'):''}`);
 el.querySelector('button').onclick=()=>{const q=c=>parseFloat(el.querySelector(c).value),nw=q('.mw'),n=el.querySelector('.mn').value.trim();
-if(!isNaN(nw)&&nw!==w){if(L.length&&new Date(L[L.length-1][0]).toDateString()===new Date().toDateString())L.pop();L.push([Date.now(),nw])}
+if(!isNaN(nw)&&nw!==w){if(L.length&&new Date(L[L.length-1].d).toDateString()===new Date().toDateString())L.pop();L.push({d:Date.now(),w:nw})}
 m.share=el.querySelector('.ms').checked;m.h=q('.mh')||null;m.a=q('.ma')||null;if(n){S.name=n;S.code=S.code||Math.random().toString(36).slice(2,8).toUpperCase()}save();render()}}
 else if(!S.name){const el=card(null,`<h2>Как тебя зовут?</h2><p class="tip">Имя увидят друзья. После этого получишь код, по которому тебя добавят.</p><input class="nm" maxlength="30" placeholder="Имя"><button style="margin-top:8px">Сохранить имя</button>`);
 el.querySelector('button').onclick=()=>{const n=el.querySelector('.nm').value.trim();if(!n)return;S.name=n;S.code=S.code||Math.random().toString(36).slice(2,8).toUpperCase();save();render()}}
@@ -162,18 +168,21 @@ if(f.id!==uid&&!S.friends.includes(f.id))S.friends.push(f.id);save();render()}ca
 if(!S.friends.length)card(null,'<p class="tip"><b>Как добавить друга</b><br>1. Скинь другу ссылку на сайт.<br>2. Друг регистрируется и вписывает имя во вкладке «Друзья».<br>3. Обменяйтесь кодами: каждый вводит код другого и жмёт «Добавить».</p>');
 S.friends.forEach(async fid=>{const box=card(null,'<p class="tip">Загрузка…</p>');try{const s=await db.doc('profiles/'+fid).get();if(!s.exists){box.innerHTML='<p class="tip">Друг ещё ничего не записал.</p>';return}
 const f=s.data(),ex=f.ex||[];box.innerHTML=`<h2></h2><div class="tip">${f.bw?'Вес '+(+f.bw)+' кг. ':''}${ex.length} упр., ${ex.reduce((a,x)=>a+(+x.c||0),0)} записей</div><button class="ghost" style="margin-top:8px">Открыть прогресс</button>`;
-box.querySelector('h2').textContent=f.name||'Друг';box.onclick=()=>{fv=fid;render();scrollTo(0,0)}}catch(x){box.innerHTML='<p class="tip">Не удалось загрузить друга.</p>'}})}}
+box.querySelector('h2').textContent=f.name||'Друг';box.onclick=()=>{fv=fid;render();scrollTo(0,0)}}catch(x){box.innerHTML='<p class="tip">Не удалось загрузить друга.</p>'}});if(isAdm())adminList()}}
+async function adminList(){const box=card(null,'<h2>👑 Все пользователи</h2><p class="tip">Загрузка…</p>');try{const q=await db.collection('profiles').get();box.querySelector('p').textContent=q.size+' чел.';
+q.docs.forEach(d=>{const f=d.data(),r=document.createElement('div');r.className='row';r.style.alignItems='center';r.innerHTML='<span style="flex:1"></span><button class="ghost" style="width:auto">Открыть</button><button class="ghost" style="width:auto">✕</button>';r.querySelector('span').textContent=(f.name||'?')+' · '+(f.code||'');
+const[b1,b2]=r.querySelectorAll('button');b1.onclick=()=>{fv=d.id;render();scrollTo(0,0)};b2.onclick=async()=>{if(!b2.dataset.s){b2.dataset.s=1;b2.textContent='Удалить?';return}try{await d.ref.delete();toast('Профиль удалён');r.remove()}catch(e){toast('Ошибка: '+e.code)}};box.append(r)})}catch(e){box.querySelector('p').textContent='Ошибка: '+e.code}}
 async function friendView(){const bk=card(null,'<button class="ghost">← Все друзья</button><p class="tip">Загрузка…</p>');bk.querySelector('button').onclick=()=>{fv=null;render()};
 try{const s=await db.doc('profiles/'+fv).get();if(!s.exists)throw 0;const f=s.data();
 bk.querySelector('p').outerHTML=`<h2 style="margin-top:10px"></h2><div class="tip">${f.bw?'Вес '+(+f.bw)+' кг':'Вес скрыт'}${f.ht?', рост '+(+f.ht)+' см':''}</div>`;bk.querySelector('h2').textContent=f.name||'Друг';
-(f.ex||[]).forEach(x=>{const h=(x.h||[]).map(p=>[+p[0],+p[1]]),a=h[0],z=h[h.length-1],gr=h.length>1&&a[1]?Math.round((z[1]/a[1]-1)*100):0,u=x.k==='bw'?'раз':'кг';
+(f.ex||[]).forEach(x=>{const h=(x.h||[]).map(p=>Array.isArray(p)?[+p[0],+p[1]]:[+p.d,+p.v]),a=h[0],z=h[h.length-1],gr=h.length>1&&a[1]?Math.round((z[1]/a[1]-1)*100):0,u=x.k==='bw'?'раз':'кг';
 const c=card(null,`<h2></h2><div class="big">${z?z[1]+' '+u:'—'}</div><div class="stats"><div><b>${gr>0?'+':''}${gr}%</b><span class="tip">рост</span></div><div><b>${+x.c||h.length}</b><span class="tip">записей</span></div><div><b>${x.k==='bw'||x.t2==null?'—':(+x.t2)+' т'}</b><span class="tip">поднято</span></div></div>${h.length?chart(h,u==='раз'?'повт.':'кг'):''}`);c.querySelector('h2').textContent=x.n})}
 catch(e){const p=bk.querySelector('p');if(p)p.textContent='Не удалось загрузить друга.'}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-t],[data-d]');if(!b)return;if(b.dataset.t){tab=b.dataset.t;fv=null}if(b.dataset.d)day=b.dataset.d;render()});
 render();
 // ↓↓↓ Вставь сюда настройки из Firebase (Project settings → Your apps → Config)
 const FB={apiKey:"AIzaSyAMp7fUUi_XjA30iDToMpwAgV-zRkHcIpM",authDomain:"online-trainer-34404.firebaseapp.com",projectId:"online-trainer-34404",storageBucket:"online-trainer-34404.firebasestorage.app",messagingSenderId:"971620668441",appId:"1:971620668441:web:c362611c03b8d4edd00688"};
-let auth;
+let auth;const ADM=['1302allo@gmail.com'];
 if(!FB.apiKey||FB.apiKey.includes('ВСТАВЬ')){$('#gate').classList.remove('hidden');$('#gate .ex').innerHTML='<h2>Нужна настройка</h2><p class="tip">Открой index.html и вставь настройки Firebase в строку const FB.</p>'}
 else{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();
 const gm=t=>$('#gm').textContent=t,ER={'auth/invalid-email':'Неверная почта.','auth/weak-password':'Пароль минимум 6 символов.','auth/email-already-in-use':'Эта почта уже зарегистрирована — нажми «Войти».','auth/invalid-credential':'Неверная почта или пароль.','auth/wrong-password':'Неверный пароль.','auth/user-not-found':'Такой почты нет — нажми «Регистрация».','auth/network-request-failed':'Нет интернета.'};
@@ -183,5 +192,5 @@ auth.onAuthStateChanged(async u=>{if(!u){$('#gate').classList.remove('hidden');$
 $('#gate').classList.add('hidden');$('#app').classList.remove('hidden');uid=u.uid;const s0=$('#sync');s0.textContent='Загрузка…';
 try{docRef=db.doc('data/users/'+uid+'/state2');const s=await docRef.get({source:'server'}).catch(()=>docRef.get());
 S=s.exists?JSON.parse(JSON.stringify(s.data())):{ex:[]};sync();day=autoDay();applySet();ready=true;if(!s.exists&&!s.metadata.fromCache)save();
-s0.textContent='Сохраняется в аккаунте '+u.email;render()}catch(e){s0.textContent='Нет связи с сервером. Проверь интернет.';render()}})}
+s0.textContent='Сохраняется в аккаунте '+u.email+(isAdm()?' · 👑 админ':'');render();db.doc('config/news').get().then(n=>{news=n.exists?n.data():null;render()}).catch(()=>{})}catch(e){s0.textContent='Нет связи с сервером. Проверь интернет.';render()}})}
 </script></body></html>
