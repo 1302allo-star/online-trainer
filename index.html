@@ -39,6 +39,7 @@ label{font-size:12px;color:var(--mute);display:block;margin-top:6px}
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;text-align:center}.stats b{display:block;font:900 18px Unbounded,sans-serif}
 .hidden{display:none}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;white-space:nowrap}#toast.on{opacity:1}
+#rest{position:fixed;left:50%;bottom:calc(132px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:22px;font-weight:600;display:none;z-index:8;white-space:nowrap}#rest.on{display:block}
 .gear{width:auto;padding:4px 12px;font-size:20px;line-height:1}
 .crow{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--ink);padding:5px 0;margin:0}
 input[type=color]{width:56px;height:36px;padding:2px}
@@ -49,13 +50,13 @@ input[type=color]{width:56px;height:36px;padding:2px}
 </head><body><main>
 <div id="gate" class="hidden"><h1 style="margin-top:20px">Online Trainer</h1><div class="ex" style="margin-top:16px"><h2>Вход</h2><p class="tip">Прогресс хранится на сервере — заходи с любого телефона.</p>
 <label>Почта</label><input id="ge" type="email" autocomplete="email"><label>Пароль (от 6 символов)</label><input id="gp" type="password" autocomplete="current-password">
-<div class="row"><button id="gin">Войти</button><button id="gup" class="ghost">Регистрация</button></div><p class="tip" id="gm"></p></div></div>
+<div class="row"><button id="gin">Войти</button><button id="gup" class="ghost">Регистрация</button></div><button id="ggl" class="ghost" style="margin-top:8px">Войти через Google</button><p class="tip" id="gm"></p></div></div>
 <div id="app" class="hidden">
 <div style="display:flex;justify-content:space-between;align-items:center"><h1>Online Trainer</h1><button data-t="set" class="ghost gear" aria-label="Настройки">⚙</button></div>
 <p class="sub" id="sync">Загрузка…</p>
 <div class="tabs"><button data-t="work" class="on">Тренировка</button><button data-t="prog">Прогресс</button><button data-t="stat">Статистика</button><button data-t="fr">Друзья</button><button data-t="me">Я</button></div>
 <div id="view"></div>
-</div></main><div id="toast"></div>
+</div></main><div id="rest" onclick="clearInterval(rI);this.classList.remove('on')"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
 const K={big:[4,6,2.5],mid:[3,10,2],small:[3,12,1],bw:[3,15,0]};
@@ -66,19 +67,40 @@ const P=[['mon','Жим лёжа','big'],['mon','Жим гантелей на н
 ['mon','Жим лёжа узким хватом','mid'],['mon','Жим штанги на наклонной','mid'],['mon','Сведение рук в кроссовере','small'],['mon','Пресс: обратные скручивания','bw'],
 ['wed','Румынская тяга','big'],['wed','Тяга гантели одной рукой','mid'],['wed','Сгибания с гантелями на наклонной скамье','small'],['wed','Предплечья: обратные сгибания','small'],
 ['fri','Болгарские выпады','mid'],['fri','Жим гантелей сидя','mid'],['fri','Тяга каната к лицу','small'],['fri','Икры сидя','mid']];
-const VAR=[0,1,1,1,2,1,1,0,1,1,2,1,0,1,1,0,1,0,2,2,2,2,2,2,2,2,2,2,2,2],RK={big:0,mid:1,small:2,bw:3},WK=6048e5;
-function sync(){const old=S.ex||[];S.ex=P.map(([d,n,k],i)=>{const[s,r,inc]=K[k];return Object.assign({id:'e'+i,sets:s,reps:r,inc,cur:null,start:null,target:null,logs:[]},old.find(x=>x.id==='e'+i)||{},{day:d,name:n,k,v:VAR[i]})});S.friends=S.friends||[];if(S.me&&S.me.bw)S.me.bw=S.me.bw.map(p=>Array.isArray(p)?{d:p[0],w:p[1]}:p);
+const GR='c,c,c,t,t,a,b,b,b,bi,bi,f,l,s,l,s,l,a,t,c,c,a,l,b,bi,f,l,s,s,l'.split(','),GN={c:'Грудь',b:'Спина',s:'Плечи',bi:'Бицепс',t:'Трицепс',l:'Ноги',f:'Предплечья',a:'Пресс'},VAR=[0,1,1,1,2,1,1,0,1,1,2,1,0,1,1,0,1,0,2,2,2,2,2,2,2,2,2,2,2,2],RK={big:0,mid:1,small:2,bw:3},WK=6048e5;
+function sync(){const old=S.ex||[];S.ex=P.map(([d,n,k],i)=>{const[s,r,inc]=K[k];return Object.assign({id:'e'+i,sets:s,reps:r,inc,cur:null,start:null,target:null,logs:[]},old.find(x=>x.id==='e'+i)||{},{day:d,name:n,k,v:VAR[i],g:GR[i]})});S.friends=S.friends||[];if(S.me&&S.me.bw)S.me.bw=S.me.bw.map(p=>Array.isArray(p)?{d:p[0],w:p[1]}:p);
 if(!S.t0){const m=new Date();m.setHours(0,0,0,0);m.setDate(m.getDate()-(m.getDay()+6)%7);S.t0=+m}}
 const weekN=()=>Math.floor((Date.now()-S.t0)/WK)+1,vt=()=>weekN()%2?1:2;
 const how=e=>`<a class="how" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.name.replace(/^.*?: /,'')+' техника выполнения')}">▶ Как делать</a>`;
 const fresh=()=>({ex:P.map(([d,n,k],i)=>{const[s,r,inc]=K[k];return{id:'e'+i,day:d,name:n,k,sets:s,reps:r,inc,cur:null,start:null,target:null,logs:[]}})});
-let fv=null,pErr=0,S=null,db=null,uid=null,docRef=null,ready=false,tab='work',sel='e0',day=(['mon','mon','wed','wed','fri','fri','mon'])[(new Date().getDay()+6)%7];
+let pg='c',rEnd=0,rI=null,fv=null,pErr=0,S=null,db=null,uid=null,docRef=null,ready=false,tab='work',sel='e0',day=(['mon','mon','wed','wed','fri','fri','mon'])[(new Date().getDay()+6)%7];
 try{S=JSON.parse(localStorage.getItem('gym2'))}catch(e){}if(!S)S={ex:[]};sync();day=autoDay();applySet();
 function applySet(){const s=S.set||{},r=document.documentElement;if(s.theme)r.dataset.theme=s.theme;else delete r.dataset.theme;['mon','wed','fri','frame'].forEach(k=>s[k]?r.style.setProperty('--'+k,s[k]):r.style.removeProperty('--'+k))}
 function autoDay(){const m=new Date();m.setHours(0,0,0,0);const t=+m;m.setDate(m.getDate()-(m.getDay()+6)%7);const w0=+m,D=['mon','wed','fri'],has=(d,from)=>S.ex.some(e=>e.day===d&&e.logs.some(l=>l.d>=from&&l.feel!=='set'));const wd=(new Date().getDay()+6)%7,I={mon:0,wed:2,fri:4};return D.find(d=>has(d,t))||D.find(d=>!has(d,w0)&&I[d]>=wd-1)||(wd>=5?'mon':'fri')}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const BOTH=['Брусья','Подтягивания','Болгарские выпады','Пресс: скручивания','Пресс: подъём ног в висе','Пресс: обратные скручивания'],canBW=e=>BOTH.includes(e.name)||e.k==='bw',bwOf=e=>canBW(e)&&(e.bw!=null?e.bw:e.k==='bw'),e1=(w,r)=>r>1?w*(1+r/30):w,work=(w,r,pr)=>e1(w,r)/(1+(pr+2)/30);
-function hist(e){const b=bwOf(e);return e.logs.filter(l=>b?l.r&&!l.w:l.w).map(l=>[l.d,b?l.r:l.w])}
+function hist(e){const b=bwOf(e);return e.logs.filter(l=>l.feel!=='set'&&(b?l.r&&!l.w:l.w)).slice(1).map(l=>[l.d,b?l.r:l.w])}
+const scN=e=>{const c=e.sc;return c&&c.d===new Date().toDateString()?c.n:0};
+function startRest(){const s=S.set||{};if(!s.timer)return;rEnd=Date.now()+(s.rest||90)*1000;rTick();clearInterval(rI);rI=setInterval(rTick,250)}
+function rTick(){const b=$('#rest'),l=Math.ceil((rEnd-Date.now())/1000);if(l<=0){clearInterval(rI);b.classList.remove('on');try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}toast('Отдых закончился — следующий подход');return}b.textContent='Отдых '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0')+' · нажми, чтобы убрать';b.classList.add('on')}
+function needsProfile(){const m=S.me||{},w=(m.bw||[]).slice(-1)[0];return!(S.name&&m.h&&m.a&&w&&w.w)}
+function onboard(){const m=S.me||(S.me={bw:[]}),w=(m.bw||[]).slice(-1)[0];
+const el=card(null,`<h2>Давай знакомиться</h2><p class="tip">Заполни всё — без этого дальше не пустит.</p><label>Имя</label><input class="mn" maxlength="30" value="${esc(S.name||'')}"><div class="row"><div><label>Вес, кг</label><input class="mw" type="number" inputmode="decimal" value="${w?w.w:''}"></div><div><label>Рост, см</label><input class="mh" type="number" inputmode="numeric" value="${m.h||''}"></div></div><label>Возраст</label><input class="ma" type="number" inputmode="numeric" value="${m.a||''}"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="ms" style="width:auto" ${m.share?'checked':''}> Показывать друзьям мой вес и рост</label><p class="tip msg"></p><button>Сохранить и начать</button>`);
+el.querySelector('button').onclick=()=>{const q=c=>parseFloat(el.querySelector(c).value),n=el.querySelector('.mn').value.trim(),nw=q('.mw'),h=q('.mh'),a=q('.ma');
+if(!n||!(nw>0)||!(h>0)||!(a>0)){el.querySelector('.msg').textContent='Заполни имя, вес, рост и возраст.';return}
+const L=m.bw=m.bw||[];if(!L.length||L[L.length-1].w!==nw)L.push({d:Date.now(),w:nw});m.h=h;m.a=a;m.share=el.querySelector('.ms').checked;S.name=n;S.code=S.code||Math.random().toString(36).slice(2,8).toUpperCase();tab='work';save();render()}}
+function grpChips(V){const d=document.createElement('div');d.className='feel';d.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px';d.innerHTML=Object.keys(GN).map(k=>`<button data-g="${k}" class="${k===pg?'on':''}" style="width:auto;flex:1 1 22%;padding:8px 4px;font-size:13px">${GN[k]}</button>`).join('');V.append(d)}
+const profOf=X=>({name:X.name,code:X.code,ex:X.ex.filter(e=>e.logs.length).map(e=>({n:e.name,k:bwOf(e)?'bw':e.k,t:e.target??null,c:e.logs.filter(l=>l.feel!=='set').length,t2:Math.round(e.logs.reduce((s,l)=>s+(l.feel==='set'?0:l.w*l.done),0)/100)/10,h:hist(e).slice(-20).map(p=>({d:p[0],v:p[1]}))})),...(X.me&&X.me.share?{bw:((X.me.bw||[]).slice(-1)[0]||{}).w??null,ht:X.me.h||null}:{bw:null,ht:null})});
+function logEditor(host,X,onSave,init){const h=document.createElement('div');h.className='ex';host.append(h);let id=init||null;
+const draw=()=>{const L=X.ex.filter(x=>x.logs.some(l=>l.feel!=='set'));if(!L.length){h.innerHTML='<h2>👑 Правка записей</h2><p class="tip">Записей пока нет.</p>';return}
+const x=L.find(y=>y.id===id)||L[0];id=x.id;
+h.innerHTML=`<h2>👑 Правка записей</h2><select>${L.map(y=>`<option value="${y.id}" ${y.id===id?'selected':''}>${esc(y.name)}</option>`).join('')}</select>`+x.logs.map((l,i)=>l.feel==='set'?'':`<div class="row" data-i="${i}" style="align-items:flex-end"><div><label>${new Date(l.d).toLocaleDateString('ru')} · вес</label><input class="lw" type="number" inputmode="decimal" value="${l.w}"></div><div><label>повторов</label><input class="ld" type="number" inputmode="numeric" value="${l.done}"></div><button class="ghost" data-x="del" style="width:auto">✕</button></div>`).join('')+'<button data-x="ok" style="margin-top:10px">Сохранить правки</button>';
+h.querySelector('select').onchange=e=>{id=e.target.value;draw()};
+h.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
+if(b.dataset.x==='del'){const i=+b.parentNode.dataset.i;if(!b.dataset.s){b.dataset.s=1;b.textContent='Точно?';return}x.logs.splice(i,1);onSave();draw()}
+if(b.dataset.x==='ok'){h.querySelectorAll('[data-i]').forEach(r=>{const l=x.logs[+r.dataset.i],w=parseFloat(r.querySelector('.lw').value),d=parseFloat(r.querySelector('.ld').value);if(!isNaN(w))l.w=w;if(!isNaN(d))l.done=d});onSave()}}};draw()}
+async function adminEditOther(fid){try{const r=db.doc('data/users/'+fid+'/state2'),s=await r.get();if(!s.exists)return;const X=s.data();
+logEditor($('#view'),X,()=>{r.set(X).then(()=>X.name&&X.code?db.doc('profiles/'+fid).set(profOf(X)):0).then(()=>{toast('Сохранено ✓');render()},e=>toast('Ошибка: '+e.code))})}catch(e){toast('Ошибка: '+e.code)}}
 var news=null,tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),1800)}
 function isAdm(){return!!(auth&&auth.currentUser&&ADM.includes((auth.currentUser.email||'').toLowerCase()))}
 const kg=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' т':v+' кг';
@@ -93,7 +115,7 @@ else if(ok)t='Тяжело. Повтори, закрепи технику.';
 else if(!bw&&b&&b.w===a.w&&b.done<e.sets*b.r){w=Math.round(a.w*.9/e.inc)*e.inc;t='Два раза не добил — минус 10%, разгоняйся заново.'}
 else t='Не добил. Тот же вес ещё раз.';
 if(e.target&&!bw&&w>=e.target)t='Цель взята! Поставь новую в «Прогрессе».';return{w,r,t}}
-function chart(h,unit){if(!h.length)return'<p class="tip">Запиши первую тренировку — тут появится график.</p>';
+function chart(h,unit){if(!h.length)return'<p class="tip">Первая тренировка не считается — график появится со второй.</p>';
 const W=320,H=180,L=36,B=24,v=h.map(p=>p[1]),mn=Math.min(...v),mx=Math.max(...v),lo=Math.floor(mn*.95),hi=Math.ceil(mx*1.05)||1,t0=h[0][0],t1=h[h.length-1][0]||t0+1;
 const X=t=>L+(t-t0)/(t1-t0||1)*(W-L-8),Y=y=>8+(hi-y)/(hi-lo||1)*(H-B-8),pts=h.map(p=>X(p[0])+','+Y(p[1])).join(' ');
 let g='';for(let i=0;i<=4;i++){const y=lo+(hi-lo)*i/4;g+=`<line x1="${L}" x2="${W-8}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)" stroke-width=".6"/><text x="${L-4}" y="${Y(y)+3}" text-anchor="end">${Math.round(y*10)/10}</text>`}
@@ -101,22 +123,23 @@ const ds=[t0,(t0+t1)/2,t1].map((t,i)=>`<text x="${X(t)}" y="${H-6}" text-anchor=
 return`<svg class="chart" viewBox="0 0 ${W} ${H}">${g}${ds}<text x="2" y="10">${unit}</text><polygon points="${X(t0)},${Y(lo)} ${pts} ${X(t1)},${Y(lo)}" fill="var(--acc)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${h.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="var(--acc)"/>`).join('')}</svg>`}
 const today=e=>{const l=e.logs[e.logs.length-1];return l&&new Date(l.d).toDateString()===new Date().toDateString()};
 const card=(e,html)=>{const el=document.createElement('div');el.className='ex'+(e&&tab==='work'&&today(e)?' done':'');if(e)el.style.setProperty('--acc',`var(--${e.day})`);el.innerHTML=html;$('#view').append(el);return el};
-function render(){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));const V=$('#view');V.innerHTML='';V.style.setProperty('--acc',`var(--${day})`);
+function render(){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));const V=$('#view');V.innerHTML='';V.style.setProperty('--acc',`var(--${day})`);const NP=needsProfile();$('.tabs').style.display=NP?'none':'';$('.gear').style.display=NP?'none':'';if(NP)return onboard();
 if(tab==='work'){V.innerHTML=`<div class="days">${Object.keys(DAYS).map(d=>`<button data-d="${d}" class="${d===day?'on':''}">${DAYS[d].slice(0,2)}</button>`).join('')}</div><h2>${DAYS[day]}</h2><p class="tip">Неделя ${weekN()}, вариант ${vt()===1?'А':'Б'}. Каждую неделю подсобка меняется, базовые упражнения остаются. Открывается следующая тренировка недели: пошёл во вторник вместо среды — засчитается как среда.</p>`;
 if(news&&news.text&&S.newsSeen!==news.t){const c=card(null,'<h2>📢 Объявление</h2><p class="tip"></p><button class="ghost">Понятно</button>');c.querySelector('p').textContent=news.text;c.querySelector('button').onclick=()=>{S.newsSeen=news.t;save();render()}}
 S.ex.filter(e=>e.day===day&&(!e.v||e.v===vt())).sort((a,b)=>(!!today(a)-!!today(b))||RK[a.k]-RK[b.k]).forEach(e=>{const p=plan(e),bw=bwOf(e);
 if(today(e)){const l=e.logs[e.logs.length-1];if(l.feel!=='set'){const c=card(e,`<h2>${esc(e.name)} ✓</h2><div class="tip">Записано: ${l.w?l.w+' кг, ':''}${l.done} повт.</div><button class="ghost" style="margin-top:8px">Отменить запись</button>`);c.style.opacity=.6;c.querySelector('button').onclick=()=>{e.logs.pop();save();render()};return}}
 if(!bw&&e.cur==null)return card(e,`<h2>${esc(e.name)}</h2>${how(e)}<p class="tip">Сначала укажи свой текущий вес во вкладке «Прогресс».</p><button class="ghost" data-t="prog" style="margin-top:6px">Заполнить в «Прогрессе»</button>`);
-const el=card(e,`<h2>${esc(e.name)}</h2>${how(e)}<div class="big">${bw?'':p.w+' кг · '}${e.sets}×${p.r}</div><div class="tip">${today(e)?'Записано сегодня ✓':p.t}</div>
-<label>Сделал повторов всего (из ${e.sets*p.r})</label><input class="fr" type="number" inputmode="numeric" value="${e.sets*p.r}">
+const el=card(e,`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>${esc(e.name)}</h2><button class="sc" style="width:auto;padding:8px 12px;font-size:13px">Подход ${scN(e)}/${e.sets}</button></div>${how(e)}<div class="big">${bw?'':p.w+' кг · '}${e.sets}×${p.r}</div><div class="tip">${today(e)?'Записано сегодня ✓':p.t}</div>
+<label>Сделал повторов всего (из ${e.sets*p.r})</label><input class="fr" type="number" inputmode="numeric" value="${(scN(e)||e.sets)*p.r}">
 <label>Как сегодня шло?</label><div class="row feel" style="margin-top:2px"><button data-f="easy">Легко</button><button data-f="ok" class="on">Норм</button><button data-f="hard">Тяжело</button></div><p class="tip" style="margin:6px 0 0">Легко или норм — в следующий раз добавим. Тяжело — оставим как есть.</p>
 <button data-a="save" style="margin-top:8px">Записать</button>`);
 el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
+if(b.classList.contains('sc')){const n=scN(e)>=e.sets?0:scN(e)+1;e.sc={d:new Date().toDateString(),n};try{localStorage.setItem('gym2',JSON.stringify(S))}catch(x){}b.textContent='Подход '+n+'/'+e.sets;el.querySelector('.fr').value=(n||e.sets)*p.r;if(n>0&&n<e.sets)startRest();return}
 if(b.dataset.f){el.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));return}
 e.logs.push({d:Date.now(),w:bw?0:p.w,r:p.r,done:+el.querySelector('.fr').value,feel:el.querySelector('.feel .on').dataset.f});
 if(e.logs.length>150)e.logs.shift();save();render()}})}
-else if(tab==='prog')Object.keys(DAYS).forEach(d=>{const h=document.createElement('h3');h.textContent=DAYS[d];V.append(h);
-S.ex.filter(e=>e.day===d).forEach(e=>{const p=plan(e),bw=bwOf(e),R=n=>Math.round(n*10)/10,has=bw?e.logs.length>0:e.cur!=null;
+else if(tab==='prog'){grpChips(V);
+S.ex.filter(e=>e.g===pg).forEach(e=>{const p=plan(e),bw=bwOf(e),R=n=>Math.round(n*10)/10,has=bw?e.logs.length>0:e.cur!=null;
 const now=bw?Math.round(p.r/.7):e1(p.w,e.reps+2),s0=e.s0??now,goal=bw?e.target:(e.target?e1(e.target,e.tr||1):null);
 const pc=goal&&goal>s0?Math.min(100,Math.max(0,(now-s0)/(goal-s0)*100)):0,wk=goal&&now<goal?(bw?Math.ceil((goal-now)*.7):Math.ceil((goal/(1+(e.reps+2)/30)-p.w)/e.inc)):0;
 const el=card(e,`<h2>${esc(e.name)}${e.v?` <span class="tip">нед. ${e.v===1?'А':'Б'}</span>`:''}</h2>${how(e)}<div class="big">${!has?'—':bw?`≈ ${now} раз`:`≈ ${R(now)} кг`}</div>
@@ -134,22 +157,22 @@ if(b.dataset.a==='ok'){const q=c=>parseFloat(el.querySelector(c).value),B=!!el.q
 const ch=B!==bw||(B?r!==e.cr:(c!==e.cur||r!==(e.cr||1)));e.bw=B;
 if(B){e.target=isNaN(tr)?null:tr;if(ch&&q('.fr')){e.cr=r;const pr=Math.max(3,Math.round(r*.7));e.logs.push({d:Date.now(),w:0,r:pr,done:e.sets*pr,feel:'set'});e.s0=Math.round(pr/.7)}}
 else{e.target=isNaN(t)?null:t;e.tr=isNaN(tr)?null:tr;if(ch&&!isNaN(c)){e.cur=c;e.cr=r;const w=Math.max(0,Math.round(work(c,r,e.reps)/e.inc)*e.inc);e.logs.push({d:Date.now(),w,r:e.reps,done:e.sets*e.reps,feel:'set'});e.s0=e1(w,e.reps+2)}}
-save();render()}}})})
+save();render()}}})}
 else if(tab==='stat'){const st=x=>{const h=hist(x),t=x.logs.reduce((s,l)=>s+(l.feel==='set'?0:l.w*l.done),0);return{h,gr:h.length>1&&h[0][1]?Math.round((h[h.length-1][1]/h[0][1]-1)*100):0,n:x.logs.filter(l=>l.feel!=='set').length,t:Math.round(t)}};
-const box=(x,s)=>`<div class="stats"><div><b>${s.gr>0?'+':''}${s.gr}%</b><span class="tip">рост</span></div><div><b>${s.n}</b><span class="tip">записей</span></div><div><b>${bwOf(x)?'—':kg(s.t)}</b><span class="tip">поднято</span></div></div>`;
+const box=(x,s)=>`<div class="stats"><div><b>${s.h.length>1?(s.gr>0?'+':'')+s.gr+'%':'—'}</b><span class="tip">рост</span></div><div><b>${s.n}</b><span class="tip">тренировок</span></div><div><b>${bwOf(x)?'—':kg(s.t)}</b><span class="tip">поднято</span></div></div>`;
 const e=S.ex.find(x=>x.id===sel)||S.ex[0],s=st(e);
 const el=card(e,`<select>${S.ex.map(x=>`<option value="${x.id}" ${x.id===e.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select><h2 style="margin-top:12px">${esc(e.name)}</h2>${box(e,s)}${chart(s.h,bwOf(e)?'повт.':'кг')}`);
-el.querySelector('select').onchange=ev=>{sel=ev.target.value;render()};
+el.querySelector('select').onchange=ev=>{sel=ev.target.value;render()};if(isAdm())logEditor(V,S,()=>{save();render()},e.id);
 const used=S.ex.filter(x=>x.logs.length&&x.id!==e.id);if(used.length){const h=document.createElement('h3');h.textContent='Все упражнения';V.append(h)}
 used.forEach(x=>{const c=card(x,`<h2>${esc(x.name)}</h2>${box(x,st(x))}`);c.onclick=()=>{sel=x.id;render();scrollTo(0,0)}})}
 else if(tab==='set'){const s=S.set||(S.set={}),cs=getComputedStyle(document.documentElement),cv=k=>s[k]||cs.getPropertyValue('--'+k).trim();
 const el=card(null,`<h2>Настройки</h2><label>Тема</label><div class="row feel" style="margin-top:2px">${[['','Как в телефоне'],['dark','Ночная'],['light','Дневная']].map(([v,n])=>`<button data-th="${v}" class="${(s.theme||'')===v?'on':''}">${n}</button>`).join('')}</div>
 <h3>Цвета дней</h3>${[['mon','Понедельник'],['wed','Среда'],['fri','Пятница']].map(([k,n])=>`<label class="crow">${n}<input type="color" data-c="${k}" value="${cv(k)}"></label>`).join('')}
 <h3>Рамка карточек</h3><label class="crow"><span><input type="checkbox" class="fd" style="width:auto" ${s.frame?'':'checked'}> Как цвет дня</span><input type="color" data-c="frame" value="${s.frame||cv('mon')}"></label>
-<button class="ghost" data-a="rs" style="margin-top:14px">Вернуть как было</button><button class="ghost" data-a="out" style="margin-top:8px">Выйти из аккаунта</button>${isAdm()?'<h3>👑 Админ</h3><textarea class="nw" rows="3" style="width:100%;font:inherit;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px" placeholder="Объявление для всех"></textarea><button data-a="news" style="margin-top:6px">Отправить всем</button><p class="tip">Пустое сообщение убирает объявление. Всех пользователей видно во вкладке «Друзья».</p>':''}`);
-el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.th!=null){s.theme=b.dataset.th||null;applySet();save();render()}if(b.dataset.a==='news'){const t=el.querySelector('.nw').value.trim(),n={text:t,t:Date.now()};db.doc('config/news').set(n).then(()=>{news=n;toast(t?'Объявление отправлено':'Объявление убрано')},e=>toast('Ошибка: '+e.code))}if(b.dataset.a==='out')auth.signOut().then(()=>location.reload());if(b.dataset.a==='rs'){S.set={};applySet();save();render()}};
+<h3>Таймер отдыха</h3><label class="crow"><span><input type="checkbox" class="tm" style="width:auto" ${s.timer?'checked':''}> Запускать после каждого подхода</span></label><label class="crow">Отдых, сек<input type="number" inputmode="numeric" class="trs" style="width:90px" value="${s.rest||90}"></label><button class="ghost" data-a="rs" style="margin-top:14px">Вернуть как было</button><button class="ghost" data-a="out" style="margin-top:8px">Выйти из аккаунта</button>${isAdm()?'<h3>👑 Админ</h3><textarea class="nw" rows="3" style="width:100%;font:inherit;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px" placeholder="Объявление для всех"></textarea><button data-a="news" style="margin-top:6px">Отправить всем</button><p class="tip">Пустое сообщение убирает объявление. Всех пользователей видно во вкладке «Друзья».</p>':''}`);
+el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.th!=null){s.theme=b.dataset.th||null;applySet();save();render()}if(b.dataset.a==='news'){const t=el.querySelector('.nw').value.trim(),n={text:t,t:Date.now()};db.doc('config/news').set(n).then(()=>{news=n;toast(t?'Объявление отправлено':'Объявление убрано')},e=>toast(e.code==='permission-denied'?'Нет прав: обнови правила Firestore':'Ошибка: '+e.code))}if(b.dataset.a==='out')auth.signOut().then(()=>location.reload());if(b.dataset.a==='rs'){S.set={};applySet();save();render()}};
 el.oninput=ev=>{const c=ev.target.dataset.c;if(c){s[c]=ev.target.value;if(c==='frame')el.querySelector('.fd').checked=false;applySet()}};
-el.onchange=ev=>{if(ev.target.classList.contains('fd')&&ev.target.checked)delete s.frame;applySet();save()}}
+el.onchange=ev=>{const c=ev.target.classList;if(c.contains('tm'))s.timer=ev.target.checked;if(c.contains('trs'))s.rest=Math.max(10,Math.min(600,+ev.target.value||90));if(c.contains('fd')&&ev.target.checked)delete s.frame;applySet();save()}}
 else if(tab==='me'){const m=S.me||(S.me={bw:[]}),L=m.bw,w=L.length?L[L.length-1].w:null,bmi=w&&m.h?w/((m.h/100)**2):null;
 const el=card(null,`<h2>${esc(S.name||'Я')}</h2><div class="big">${w?w+' кг':'—'}${m.h?' · '+m.h+' см':''}</div><div class="tip">${bmi?`ИМТ ${bmi.toFixed(1)}: ${bmi<18.5?'ниже нормы':bmi<25?'норма':bmi<30?'выше нормы':'сильно выше нормы'}. У тех, кто качается, он часто выше из-за мышц.`:'Впиши вес и рост.'}</div>
 <div class="row"><div><label>Вес сегодня, кг</label><input class="mw" type="number" inputmode="decimal" value="${w??''}"></div><div><label>Рост, см</label><input class="mh" type="number" inputmode="numeric" value="${m.h??''}"></div></div>
@@ -176,9 +199,11 @@ async function friendView(){const bk=card(null,'<button class="ghost">← Все
 try{const s=await db.doc('profiles/'+fv).get();if(!s.exists)throw 0;const f=s.data();
 bk.querySelector('p').outerHTML=`<h2 style="margin-top:10px"></h2><div class="tip">${f.bw?'Вес '+(+f.bw)+' кг':'Вес скрыт'}${f.ht?', рост '+(+f.ht)+' см':''}</div>`;bk.querySelector('h2').textContent=f.name||'Друг';
 (f.ex||[]).forEach(x=>{const h=(x.h||[]).map(p=>Array.isArray(p)?[+p[0],+p[1]]:[+p.d,+p.v]),a=h[0],z=h[h.length-1],gr=h.length>1&&a[1]?Math.round((z[1]/a[1]-1)*100):0,u=x.k==='bw'?'раз':'кг';
-const c=card(null,`<h2></h2><div class="big">${z?z[1]+' '+u:'—'}</div><div class="stats"><div><b>${gr>0?'+':''}${gr}%</b><span class="tip">рост</span></div><div><b>${+x.c||h.length}</b><span class="tip">записей</span></div><div><b>${x.k==='bw'||x.t2==null?'—':(+x.t2)+' т'}</b><span class="tip">поднято</span></div></div>${h.length?chart(h,u==='раз'?'повт.':'кг'):''}`);c.querySelector('h2').textContent=x.n})}
+const c=card(null,`<h2></h2><div class="big">${z?z[1]+' '+u:'—'}</div><div class="stats"><div><b>${h.length>1?(gr>0?'+':'')+gr+'%':'—'}</b><span class="tip">рост</span></div><div><b>${+x.c||h.length}</b><span class="tip">тренировок</span></div><div><b>${x.k==='bw'||x.t2==null?'—':(+x.t2)+' т'}</b><span class="tip">поднято</span></div></div>${h.length?chart(h,u==='раз'?'повт.':'кг'):''}`);c.querySelector('h2').textContent=x.n});if(isAdm()&&fv!==uid)adminEditOther(fv)}
 catch(e){const p=bk.querySelector('p');if(p)p.textContent='Не удалось загрузить друга.'}}
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-t],[data-d]');if(!b)return;if(b.dataset.t){tab=b.dataset.t;fv=null}if(b.dataset.d)day=b.dataset.d;render()});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-t],[data-d],[data-g]');if(!b)return;if(b.dataset.t){tab=b.dataset.t;fv=null}if(b.dataset.d)day=b.dataset.d;if(b.dataset.g)pg=b.dataset.g;render()});
+let tx=null,ty=0,tg=null;document.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;tg=e.target},{passive:true});
+document.addEventListener('touchend',e=>{if(tx==null)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6)return;if(tg&&tg.closest&&tg.closest('input,select,textarea,.chart,[type=color]'))return;if($('#app').classList.contains('hidden')||needsProfile())return;const T=['work','prog','stat','fr','me'],i=T.indexOf(tab);if(i<0)return;const n=T[i+(dx<0?1:-1)];if(!n)return;tab=n;fv=null;render();scrollTo(0,0)},{passive:true});
 render();
 // ↓↓↓ Вставь сюда настройки из Firebase (Project settings → Your apps → Config)
 const FB={apiKey:"AIzaSyAMp7fUUi_XjA30iDToMpwAgV-zRkHcIpM",authDomain:"online-trainer-34404.firebaseapp.com",projectId:"online-trainer-34404",storageBucket:"online-trainer-34404.firebasestorage.app",messagingSenderId:"971620668441",appId:"1:971620668441:web:c362611c03b8d4edd00688"};
@@ -187,9 +212,10 @@ if(!FB.apiKey||FB.apiKey.includes('ВСТАВЬ')){$('#gate').classList.remove('
 else{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();
 const gm=t=>$('#gm').textContent=t,ER={'auth/invalid-email':'Неверная почта.','auth/weak-password':'Пароль минимум 6 символов.','auth/email-already-in-use':'Эта почта уже зарегистрирована — нажми «Войти».','auth/invalid-credential':'Неверная почта или пароль.','auth/wrong-password':'Неверный пароль.','auth/user-not-found':'Такой почты нет — нажми «Регистрация».','auth/network-request-failed':'Нет интернета.'};
 const go=f=>()=>{gm('Подожди…');f($('#ge').value.trim(),$('#gp').value).catch(e=>gm(ER[e.code]||'Не получилось: '+e.code))};
-$('#gin').onclick=go((e,p)=>auth.signInWithEmailAndPassword(e,p));$('#gup').onclick=go((e,p)=>auth.createUserWithEmailAndPassword(e,p));
+$('#gin').onclick=go((e,p)=>auth.signInWithEmailAndPassword(e,p));
+$('#ggl').onclick=()=>{gm('Подожди…');const g=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(g).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(g);else gm(e.code==='auth/popup-closed-by-user'?'Окно входа закрыто.':e.code==='auth/unauthorized-domain'?'Добавь свой адрес в Authorized domains.':e.code==='auth/operation-not-allowed'?'Включи вход через Google в Firebase.':'Не получилось: '+e.code)})};$('#gup').onclick=go((e,p)=>auth.createUserWithEmailAndPassword(e,p));
 auth.onAuthStateChanged(async u=>{if(!u){$('#gate').classList.remove('hidden');$('#app').classList.add('hidden');return}
-$('#gate').classList.add('hidden');$('#app').classList.remove('hidden');uid=u.uid;const s0=$('#sync');s0.textContent='Загрузка…';
+$('#gate').classList.add('hidden');$('#app').classList.remove('hidden');$('#view').innerHTML='';$('.tabs').style.display='none';uid=u.uid;const s0=$('#sync');s0.textContent='Загрузка…';
 try{docRef=db.doc('data/users/'+uid+'/state2');const s=await docRef.get({source:'server'}).catch(()=>docRef.get());
 S=s.exists?JSON.parse(JSON.stringify(s.data())):{ex:[]};sync();day=autoDay();applySet();ready=true;if(!s.exists&&!s.metadata.fromCache)save();
 s0.textContent='Сохраняется в аккаунте '+u.email+(isAdm()?' · 👑 админ':'');render();db.doc('config/news').get().then(n=>{news=n.exists?n.data():null;render()}).catch(()=>{})}catch(e){s0.textContent='Нет связи с сервером. Проверь интернет.';render()}})}
